@@ -1,0 +1,2310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expiry Date Scanner - Login</title>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4/dist/tesseract.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { background: linear-gradient(135deg, #010205, #020103); min-height: 100vh; padding: 20px; }
+        .container { max-width: 1000px; margin: 0 auto; }
+        .login-container { display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        .login-card { background: white; border-radius: 10px; padding: 30px; width: 100%; max-width: 400px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        .login-header { text-align: center; margin-bottom: 30px; }
+        .login-header h1 { color: #1031c4; font-size: 2rem; margin-bottom: 10px; }
+        .login-header p { color: #535252; }
+        .form-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; font-weight: 600; color: #555; }
+        input, select, textarea { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 5px; font-size: 16px; }
+        textarea { resize: vertical; min-height: 80px; }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: #1e2d6b; box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.2); }
+        .btn { background: linear-gradient(135deg, #070f32, #764ba2); color: white; border: none; padding: 12px 20px; border-radius: 20px; cursor: pointer; margin-top: 10px; font-weight: 600; width: 100%; font-size: 16px; }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4); }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .btn-secondary { background: linear-gradient(135deg, #26de81, #20bf6b); }
+        .btn-donate { background: linear-gradient(135deg, #f39c12, #e67e22); }
+        .btn-danger { background: linear-gradient(135deg, #d11929, #d53030); }
+        .btn-info { background: linear-gradient(135deg, #3498db, #2980b9); }
+        .btn-camera { background: linear-gradient(135deg, #2e86de, #54a0ff); }
+        .btn-upload { background: linear-gradient(135deg, #00d2d3, #01a3a4); }
+        .btn-manual { background: linear-gradient(135deg, #a55eea, #8854d0); }
+        .btn-analytics { background: linear-gradient(135deg, #f093fb, #f5576c); }
+        .btn-small { padding: 8px 15px; font-size: 14px; width: auto; }
+        .error-message { color: #ff4757; margin-top: 10px; text-align: center; display: none; }
+        .remember-me { display: flex; align-items: center; margin-bottom: 20px; }
+        .remember-me input { width: auto; margin-right: 8px; }
+        .main-app { display: none; }
+        header { text-align: center; color: white; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+        header h1 { font-size: 2rem; margin-bottom: 10px; }
+        .user-info { display: flex; align-items: center; color: white; gap: 15px; }
+        .user-info span { margin-right: 15px; }
+        .logout-btn { background: rgba(255, 255, 255, 0.2); color: white; border: none; padding: 8px 15px; border-radius: 20px; cursor: pointer; font-weight: 600; }
+        .logout-btn:hover { background: rgba(255, 255, 255, 0.3); }
+        .main-content { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        @media (max-width: 768px) { .main-content { grid-template-columns: 1fr; } }
+        .card { background: white; border-radius: 10px; padding: 20px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        .upload-area { border: 2px dashed #20348f; border-radius: 8px; padding: 30px; text-align: center; cursor: pointer; background: #f8f9ff; }
+        .upload-area:hover { background: #eef0ff; }
+        .upload-icon { font-size: 2.5rem; color: #25398f; margin-bottom: 10px; }
+        .image-preview { margin-top: 15px; display: none; }
+        .preview-img { width: 100%; max-height: 250px; object-fit: contain; border-radius: 8px; }
+        .loading { display: none; text-align: center; margin-top: 15px; }
+        .spinner { border: 3px solid #f3f3f3; border-top: 3px solid #0e2178; border-radius: 50%; width: 30px; height: 30px; animation: spin 1s linear infinite; margin: 0 auto 10px; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .detected-info { background: #f0f4ff; border-radius: 8px; padding: 15px; margin-top: 15px; display: none; }
+        .product-list { max-height: 400px; overflow-y: auto; }
+        .product-item { background: #f8f9fa; border-radius: 8px; padding: 12px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+        .product-name { font-weight: 600; margin-bottom: 5px; }
+        .product-dates { font-size: 0.9rem; color: #666; }
+        .product-status { padding: 5px 10px; border-radius: 15px; font-size: 0.8rem; font-weight: 600; }
+        .status-expired { background: #c01422; color: white; }
+        .status-warning { background: #ffa502; color: white; }
+        .status-good { background: #26de81; color: white; }
+        .notification { position: fixed; top: 20px; right: 20px; padding: 15px; border-radius: 8px; color: white; font-weight: 600; transform: translateX(400px); transition: transform 0.3s; z-index: 1000; max-width: 350px; }
+        .notification.show { transform: translateX(0); }
+        .notification.warning { background: #ffa502; }
+        .notification.danger { background: #ff4757; }
+        .notification.success { background: #068747; }
+        .notification.donation { background: #f39c12; }
+        .notification.info { background: #3498db; }
+        .delete-btn { background: #74020b; color: white; border: none; padding: 3px 8px; border-radius: 4px; cursor: pointer; margin-left: 8px; }
+        .empty-state { text-align: center; padding: 30px; color: #999; }
+        .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 15px; }
+        .stat-card { background: linear-gradient(135deg, #667eea, #764ba2); color: white; padding: 10px; border-radius: 8px; text-align: center; }
+        .stat-number { font-size: 1.5rem; font-weight: bold; }
+        .stat-label { font-size: 0.8rem; }
+        .camera-container { display: none; position: relative; margin-top: 15px; }
+        .camera-view { width: 100%; max-height: 300px; object-fit: cover; border-radius: 8px; background: #000; }
+        .camera-controls { display: flex; justify-content: center; gap: 10px; margin-top: 10px; }
+        .capture-btn { background: #280363; color: white; border: none; width: 60px; height: 60px; border-radius: 50%; cursor: pointer; font-size: 24px; display: flex; align-items: center; justify-content: center; }
+        .capture-btn:hover { background: #ff3838; }
+        .capture-btn.scanning { background: #ffa502; animation: pulse 1.5s infinite; }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        .cancel-camera-btn { background: #666; color: white; border: none; padding: 10px 15px; border-radius: 20px; cursor: pointer; font-weight: 600; }
+        .camera-overlay { position: absolute; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none; }
+        .scan-frame { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 200px; height: 100px; border: 2px solid #26de81; border-radius: 8px; }
+        .scan-result { position: absolute; bottom: 10px; left: 10px; right: 10px; background: rgba(0,0,0,0.7); color: white; padding: 10px; border-radius: 5px; font-size: 0.9rem; display: none; }
+        .tab-nav { display: flex; margin-bottom: 20px; border-bottom: 1px solid #eee; }
+        .tab-btn { background: none; border: none; padding: 10px 15px; cursor: pointer; font-weight: 600; color: #666; border-bottom: 2px solid transparent; }
+        .tab-btn.active { color: #091b69; border-bottom-color: #04197a; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); }
+        .modal-content { background-color: white; margin: 5% auto; padding: 20px; border-radius: 10px; width: 80%; max-width: 500px; position: relative; }
+        .close { color: #aaa; float: right; font-size: 28px; font-weight: bold; cursor: pointer; }
+        .close:hover { color: black; }
+        .donation-form { margin-top: 20px; }
+        .donation-list { margin-top: 20px; max-height: 300px; overflow-y: auto; }
+        .donation-item { background: #f8f9fa; border-radius: 8px; padding: 12px; margin-bottom: 10px; border-left: 4px solid #f39c12; }
+        .donation-title { font-weight: 600; margin-bottom: 5px; }
+        .donation-details { font-size: 0.9rem; color: #666; margin-bottom: 5px; }
+        .donation-contact { font-size: 0.8rem; color: #f39c12; }
+        .donation-timestamp { font-size: 0.8rem; color: #999; text-align: right; }
+        .donation-actions { display: flex; gap: 10px; margin-top: 10px; }
+        .interest-btn { padding: 5px 10px; border-radius: 15px; font-size: 0.8rem; font-weight: 600; border: none; cursor: pointer; }
+        .interest-yes { background: #12d775; color: white; }
+        .interest-no { background: #e13846; color: white; }
+        .interest-claimed { background: #666; color: white; }
+        .donate-btn-container { position: fixed; bottom: 20px; right: 20px; z-index: 100; }
+        .donate-btn { background: linear-gradient(135deg, #f39c12, #e67e22); color: white; border: none; width: 60px; height: 60px; border-radius: 50%; cursor: pointer; font-size: 24px; box-shadow: 0 4px 8px rgba(0,0,0,0.2); display: flex; align-items: center; justify-content: center; }
+        .donate-btn:hover { transform: scale(1.1); }
+        .scan-options { display: flex; gap: 10px; margin-top: 15px; }
+        .scan-option-btn { flex: 1; padding: 10px; border: 1px solid #ddd; border-radius: 5px; background: white; cursor: pointer; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+        .scan-option-btn:hover { background: #f8f9ff; }
+        .scan-option-btn.active { background: #eef0ff; border-color: #1b37af; }
+        .scan-option-icon { font-size: 1.5rem; }
+        .claim-list { max-height: 300px; overflow-y: auto; margin-top: 15px; }
+        .claim-item { background: #f8f9fa; border-radius: 8px; padding: 12px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+        .claim-info { flex: 1; }
+        .claim-name { font-weight: 600; margin-bottom: 5px; }
+        .claim-contact { font-size: 0.9rem; color: #666; }
+        .claim-actions { display: flex; gap: 10px; }
+        .analytics-container { margin-top: 20px; }
+        .search-container { margin-bottom: 20px; }
+        .search-box { position: relative; }
+        .search-input { width: 100%; padding: 12px 40px 12px 15px; border: 1px solid #ddd; border-radius: 25px; font-size: 16px; }
+        .search-icon { position: absolute; right: 15px; top: 50%; transform: translateY(-50%); color: #666; }
+        .chart-container { position: relative; height: 300px; margin-bottom: 20px; }
+        .demand-indicator { display: flex; align-items: center; margin-top: 10px; }
+        .demand-level { width: 20px; height: 20px; border-radius: 50%; margin-right: 10px; }
+        .demand-high { background-color: #e91f30; }
+        .demand-medium { background-color: #ffa502; }
+        .demand-low { background-color: #26de81; }
+        .product-details { background: #f8f9fa; border-radius: 8px; padding: 15px; margin-top: 15px; }
+        .product-details h3 { margin-bottom: 10px; color: #333; }
+        .product-details p { margin-bottom: 5px; color: #666; }
+        .product-details .demand-indicator { margin-bottom: 10px; }
+        .category-filters { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+        .category-filter { background: #f0f4ff; border: 1px solid #ddd; border-radius: 20px; padding: 5px 15px; cursor: pointer; }
+        .category-filter.active { background: #1b37af; color: white; }
+        .trend-icon { margin-left: 5px; }
+        
+        /* Reuse Ideas Styles */
+        .reuse-container {
+            padding: 20px;
+        }
+        
+        .reuse-categories {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .reuse-ideas-container {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        
+        .reuse-category {
+            margin-bottom: 25px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+        }
+        
+        .reuse-category h3 {
+            color: #1031c4;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #eef0ff;
+            padding-bottom: 8px;
+        }
+        
+        .reuse-subcategory {
+            margin-bottom: 20px;
+        }
+        
+        .reuse-subcategory h4 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+        }
+        
+        .reuse-list {
+            list-style-type: none;
+            padding-left: 5px;
+        }
+        
+        .reuse-list li {
+            margin-bottom: 8px;
+            padding-left: 20px;
+            position: relative;
+        }
+        
+        .reuse-list li:before {
+            content: "♻️";
+            position: absolute;
+            left: 0;
+        }
+        
+        .reuse-notice {
+            background: #fff8e1;
+            border-left: 4px solid #ffa502;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+        
+        .reuse-notice p {
+            margin: 0;
+            color: #666;
+        }
+        
+        /* Notification Badge */
+        .notification-badge {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: #ff4757;
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            animation: pulse 2s infinite;
+        }
+        
+        .notification-tab {
+            position: relative;
+        }
+        
+        .notification-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .notification-item {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 10px;
+            border-left: 4px solid #3498db;
+            transition: all 0.3s ease;
+        }
+        
+        .notification-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        .notification-item.unread {
+            background: #e3f2fd;
+            border-left-color: #2196f3;
+        }
+        
+        .notification-message {
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+        
+        .notification-time {
+            font-size: 0.8rem;
+            color: #666;
+        }
+        
+        .sync-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-left: 10px;
+            animation: pulse 2s infinite;
+        }
+        
+        .sync-indicator.active {
+            background: #26de81;
+        }
+        
+        .sync-indicator.inactive {
+            background: #ffa502;
+        }
+        
+        .notification-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .notification-status {
+            font-size: 0.9rem;
+            color: #666;
+            display: flex;
+            align-items: center;
+        }
+        
+        .demo-warning {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            color: #856404;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container" id="loginPage">
+        <div class="login-card">
+            <div class="login-header">
+                <h1>Expiry Date Scanner</h1>
+                <p>Login to access the scanner</p>
+            </div>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" required placeholder="Enter your username">
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" required placeholder="Enter your password">
+                </div>
+                <div class="remember-me">
+                    <input type="checkbox" id="rememberMe">
+                    <label for="rememberMe">Remember me</label>
+                </div>
+                <button type="submit" class="btn" id="loginBtn">Login</button>
+                <div class="error-message" id="errorMessage">Invalid username or password</div>
+            </form>
+        </div>
+    </div>
+    <div class="container main-app" id="mainApp">
+        <header>
+            <div>
+                <h1>Expiry Date Scanner</h1>
+                <p>Scan products to track expiry dates</p>
+            </div>
+            <div class="user-info">
+                <span id="userDisplay">Welcome, User</span>
+                <div class="notification-tab" id="notificationTab">
+                    <button class="logout-btn" id="notificationBtn">🔔</button>
+                    <span class="notification-badge" id="notificationBadge" style="display: none;">0</span>
+                    <span class="sync-indicator inactive" id="syncIndicator" title="Sync status"></span>
+                </div>
+                <button class="logout-btn" id="logoutBtn">Logout</button>
+            </div>
+        </header>
+        <div class="main-content">
+            <div class="card">
+                <h2>Scan Product</h2>
+                <div class="scan-options">
+                    <div class="scan-option-btn active" id="uploadOption">
+                        <div class="scan-option-icon">📁</div>
+                        <div>Upload Image</div>
+                    </div>
+                    <div class="scan-option-btn" id="cameraOption">
+                        <div class="scan-option-icon">📷</div>
+                        <div>Use Camera</div>
+                    </div>
+                    <div class="scan-option-btn" id="manualOption">
+                        <div class="scan-option-icon">✏️</div>
+                        <div>Manual Entry</div>
+                    </div>
+                </div>
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">📷</div>
+                    <p>Click to upload or drag & drop</p>
+                    <input type="file" id="fileInput" accept="image/*">
+                </div>
+                
+                <div class="camera-container" id="cameraContainer">
+                    <video id="cameraView" class="camera-view" autoplay></video>
+                    <div class="camera-overlay">
+                        <div class="scan-frame"></div>
+                        <div class="scan-result" id="scanResult"></div>
+                    </div>
+                    <div class="camera-controls">
+                        <button class="capture-btn" id="captureBtn">📷</button>
+                        <button class="cancel-camera-btn" id="cancelCameraBtn">Cancel</button>
+                    </div>
+                </div>
+                <div class="manual-entry" id="manualEntry" style="display: none;">
+                    <div class="form-group">
+                        <label for="manualProductName">Product Name:</label>
+                        <input type="text" id="manualProductName" placeholder="Enter product name">
+                    </div>
+                    <div class="form-group">
+                        <label for="manualManufactureDate">Manufacture Date:</label>
+                        <input type="date" id="manualManufactureDate">
+                    </div>
+                    <div class="form-group">
+                        <label for="manualShelfLife">Shelf Life:</label>
+                        <select id="manualShelfLife">
+                            <option value="30">30 days</option>
+                            <option value="60">60 days</option>
+                            <option value="90">3 months</option>
+                            <option value="180">6 months</option>
+                            <option value="365">1 year</option>
+                            <option value="custom">Custom</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="manualCustomDaysGroup" style="display: none;">
+                        <label for="manualCustomDays">Custom Days:</label>
+                        <input type="number" id="manualCustomDays" min="1">
+                    </div>
+                    <button class="btn" id="saveManualProduct">Save Product</button>
+                </div>
+                <div class="image-preview" id="imagePreview">
+                    <img id="previewImg" class="preview-img" alt="Product">
+                    <button class="btn" id="scanBtn">Scan for Date</button>
+                </div>
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p>Scanning...</p>
+                </div>
+                <div class="detected-info" id="detectedInfo">
+                    <div id="detectedDate"></div>
+                    <div class="form-group">
+                        <label for="productName">Product Name:</label>
+                        <input type="text" id="productName" placeholder="Enter product name">
+                    </div>
+                    <div class="form-group">
+                        <label for="shelfLife">Shelf Life:</label>
+                        <select id="shelfLife">
+                            <option value="30">30 days</option>
+                            <option value="60">60 days</option>
+                            <option value="90">3 months</option>
+                            <option value="180">6 months</option>
+                            <option value="365">1 year</option>
+                            <option value="custom">Custom</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="customDaysGroup" style="display: none;">
+                        <label for="customDays">Custom Days:</label>
+                        <input type="number" id="customDays" min="1">
+                    </div>
+                    <button class="btn" id="saveProduct">Save Product</button>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="tab-nav">
+                    <button class="tab-btn active" data-tab="products">Tracked Products</button>
+                    <button class="tab-btn" data-tab="donations">Donations</button>
+                    <button class="tab-btn" data-tab="mydonations">My Donations</button>
+                    <button class="tab-btn" data-tab="analytics">Analytics</button>
+                    <button class="tab-btn" data-tab="reuse">Reuse Ideas</button>
+                </div>
+                <div class="tab-content active" id="products-tab">
+                    <div class="stats">
+                        <div class="stat-card">
+                            <div class="stat-number" id="totalProducts">0</div>
+                            <div class="stat-label">Total</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number" id="expiringSoon">0</div>
+                            <div class="stat-label">Expiring Soon</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number" id="expired">0</div>
+                            <div class="stat-label">Expired</div>
+                        </div>
+                    </div>
+                    <div class="product-list" id="productList">
+                        <div class="empty-state">
+                            <div class="upload-icon">📦</div>
+                            <p>No products tracked yet</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="tab-content" id="donations-tab">
+                    <div class="donation-list" id="donationList">
+                        <div class="empty-state">
+                            <div class="upload-icon">🤝</div>
+                            <p>No donations available yet</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="tab-content" id="mydonations-tab">
+                    <div class="donation-list" id="myDonationList">
+                        <div class="empty-state">
+                            <div class="upload-icon">🤝</div>
+                            <p>You haven't made any donations yet</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="tab-content" id="analytics-tab">
+                    <div class="search-container">
+                        <div class="search-box">
+                            <input type="text" id="productSearch" class="search-input" placeholder="Search for a product (e.g., apple, soap, rice)">
+                            <span class="search-icon">🔍</span>
+                        </div>
+                    </div>
+                    <div class="category-filters">
+                        <div class="category-filter active" data-category="all">All</div>
+                        <div class="category-filter" data-category="fruits">Fruits</div>
+                        <div class="category-filter" data-category="vegetables">Vegetables</div>
+                        <div class="category-filter" data-category="masala">Masala Items</div>
+                        <div class="category-filter" data-category="packed">Packed Items</div>
+                        <div class="category-filter" data-category="unpacked">Unpacked Items</div>
+                        <div class="category-filter" data-category="snacks">Snacks</div>
+                        <div class="category-filter" data-category="beverages">Beverages</div>
+                        <div class="category-filter" data-category="personalcare">Personal Care</div>
+                        <div class="category-filter" data-category="cleaning">Cleaning Items</div>
+                        <div class="category-filter" data-category="stationary">Stationary</div>
+                        <div class="category-filter" data-category="electronics">Electronics</div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="demandChart"></canvas>
+                    </div>
+                    <div id="productDetailsContainer">
+                        <div class="empty-state">
+                            <div class="upload-icon">📊</div>
+                            <p>Search for a product to see demand details</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="tab-content" id="reuse-tab">
+                    <div class="reuse-container">
+                        <h2>Natural Ideas for Reusing Expired Products</h2>
+                        
+                        <div class="reuse-categories">
+                            <div class="category-filter active" data-reuse-category="all">All</div>
+                            <div class="category-filter" data-reuse-category="food">Food Products</div>
+                            <div class="category-filter" data-reuse-category="personal">Personal Care</div>
+                            <div class="category-filter" data-reuse-category="household">Household</div>
+                            <div class="category-filter" data-reuse-category="beauty">Beauty & Self-Care</div>
+                        </div>
+                        
+                        <div class="reuse-ideas-container">
+                            <div class="reuse-category" data-category="food">
+                                <h3>Food Products</h3>
+                                <div class="reuse-subcategory">
+                                    <h4>Fruits & Vegetables</h4>
+                                    <ul class="reuse-list">
+                                        <li><strong>Compost:</strong> Create nutrient-rich soil for your garden</li>
+                                        <li><strong>Vinegar production:</strong> Ferment expired fruits to make homemade vinegar</li>
+                                        <li><strong>Natural dyes:</strong> Use beet skins, onion peels, and berry scraps for fabric dyeing</li>
+                                        <li><strong>Face masks:</strong> Mix expired avocado, banana, or yogurt for skin treatments</li>
+                                        <li><strong>Plant food:</strong> Blend vegetable scraps and dilute with water for houseplant fertilizer</li>
+                                    </ul>
+                                </div>
+                                <div class="reuse-subcategory">
+                                    <h4>Breads & Grains</h4>
+                                    <ul class="reuse-list">
+                                        <li><strong>Breadcrumbs:</strong> Dry and blend stale bread for coating or topping</li>
+                                        <li><strong>Croutons:</strong> Cube and season stale bread for salads</li>
+                                        <li><strong>Bread pudding:</strong> Transform expired bread into dessert</li>
+                                        <li><strong>Bird feeders:</strong> Coat bread with peanut butter and seeds for wildlife</li>
+                                        <li><strong>Sensory bins:</strong> Use expired grains for children's sensory play activities</li>
+                                    </ul>
+                                </div>
+                                <div class="reuse-subcategory">
+                                    <h4>Dairy Products</h4>
+                                    <ul class="reuse-list">
+                                        <li><strong>Buttermilk substitute:</strong> Use expired milk for baking recipes</li>
+                                        <li><strong>Cheese making:</strong> Transform slightly soured milk into cottage cheese</li>
+                                        <li><strong>Silver polish:</strong> Expired yogurt can be used to clean silver items</li>
+                                        <li><strong>Garden fertilizer:</strong> Diluted sour milk can provide calcium to plants</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            
+                            <div class="reuse-category" data-category="personal">
+                                <h3>Personal Care Products</h3>
+                                <div class="reuse-subcategory">
+                                    <h4>Soaps & Detergents</h4>
+                                    <ul class="reuse-list">
+                                        <li><strong>Hand soap:</strong> Grate expired bar soaps and create liquid hand soap</li>
+                                        <li><strong>Laundry soap:</strong> Melt down soap bars for homemade laundry detergent</li>
+                                        <li><strong>Cleaning solution:</strong> Dissolve soap in water for general cleaning</li>
+                                        <li><strong>Carpet cleaner:</strong> Shave soap flakes into warm water for spot cleaning</li>
+                                    </ul>
+                                </div>
+                                <div class="reuse-subcategory">
+                                    <h4>Lotions & Creams</h4>
+                                    <ul class="reuse-list">
+                                        <li><strong>Leather conditioner:</strong> Use expired lotions on leather goods (test first)</li>
+                                        <li><strong>Squeaky door fix:</strong> Apply to door hinges to reduce noise</li>
+                                        <li><strong>Drawer lubricant:</strong> Use on sticky wooden drawers</li>
+                                        <li><strong>Cutting board conditioner:</strong> Apply to wooden cutting boards</li>
+                                    </ul>
+                                </div>
+                                <div class="reuse-subcategory">
+                                    <h4>Toothpaste</h4>
+                                    <ul class="reuse-list">
+                                        <li><strong>Silver polish:</strong> Clean tarnished silver items</li>
+                                        <li><strong>Crayon mark remover:</strong> Remove crayon from walls</li>
+                                        <li><strong>Chrome polish:</strong> Clean bathroom fixtures</li>
+                                        <li><strong>Sneaker cleaner:</strong> Whiten rubber soles of shoes</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            
+                            <div class="reuse-category" data-category="household">
+                                <h3>Household Products</h3>
+                                <div class="reuse-subcategory">
+                                    <h4>Paper Products</h4>
+                                    <ul class="reuse-list">
+                                        <li><strong>Fire starters:</strong> Shred expired paper for kindling</li>
+                                        <li><strong>Craft materials:</strong> Use for papier-mâché projects</li>
+                                        <li><strong>Garden mulch:</strong> Shred paper and use as weed barrier</li>
+                                        <li><strong>Pet bedding:</strong> Shred for small animal cages</li>
+                                    </ul>
+                                </div>
+                                <div class="reuse-subcategory">
+                                    <h4>Cleaning Products</h4>
+                                    <ul class="reuse-list">
+                                        <li><strong>Outdoor cleaning:</strong> Diluted expired cleaners for patio furniture</li>
+                                        <li><strong>Drain maintenance:</strong> Use expired cleaning solutions for routine drain maintenance</li>
+                                        <li><strong>Weed killer:</strong> Some cleaning solutions can be used to kill weeds between patio stones</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            
+                            <div class="reuse-category" data-category="beauty">
+                                <h3>Natural Beauty & Self-Care</h3>
+                                <div class="reuse-subcategory">
+                                    <h4>Expired Makeup</h4>
+                                    <ul class="reuse-list">
+                                        <li><strong>Paint for crafts:</strong> Use expired eyeshadows for art projects</li>
+                                        <li><strong>Soap making:</strong> Incorporate expired powders into homemade soaps</li>
+                                        <li><strong>Slime ingredients:</strong> Use in DIY slime recipes for children</li>
+                                    </ul>
+                                </div>
+                                <div class="reuse-subcategory">
+                                    <h4>Expired Perfumes</h4>
+                                    <ul class="reuse-list">
+                                        <li><strong>Scented drawer liners:</strong> Spray on cotton balls and place in drawers</li>
+                                        <li><strong>Room freshener:</strong> Spray on light bulbs for scented rooms when lights are on</li>
+                                        <li><strong>Car freshener:</strong> Spray on felt and place under car seats</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            
+                            <div class="reuse-notice">
+                                <p><strong>Safety Notice:</strong> Always use common sense and safety precautions when repurposing expired products. When in doubt, it's better to dispose of an item properly than to risk health or safety issues.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div id="donationModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Donate Product</h2>
+            <div class="donation-form">
+                <div class="form-group">
+                    <label for="donationProductName">Product Name:</label>
+                    <input type="text" id="donationProductName" placeholder="Enter product name">
+                </div>
+                <div class="form-group">
+                    <label for="donationQuantity">Quantity:</label>
+                    <input type="number" id="donationQuantity" min="1" placeholder="Enter quantity">
+                </div>
+                <div class="form-group">
+                    <label for="donationExpiry">Expiry Date:</label>
+                    <input type="date" id="donationExpiry">
+                </div>
+                <div class="form-group">
+                    <label for="donationDescription">Description:</label>
+                    <textarea id="donationDescription" placeholder="Enter product description"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="donationContact">Contact Information:</label>
+                    <input type="text" id="donationContact" placeholder="Email or phone number">
+                </div>
+                <button class="btn btn-donate" id="submitDonation">Submit Donation</button>
+            </div>
+        </div>
+    </div>
+    <div id="claimModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Users Interested in Your Donation</h2>
+            <div class="claim-list" id="claimList">
+                <div class="empty-state">
+                    <div class="upload-icon">👥</div>
+                    <p>No users have shown interest yet</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div id="notificationModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Notifications</h2>
+            <div class="demo-warning">
+                <strong>⚠️ Demo Mode:</strong> This is a frontend-only demo. For true cross-device notifications, a backend server is required. Currently simulating with localStorage polling.
+            </div>
+            <div class="notification-controls">
+                <div class="notification-status">
+                    <span id="syncStatus">Checking for notifications...</span>
+                    <span class="sync-indicator inactive" id="modalSyncIndicator"></span>
+                </div>
+                <button class="btn btn-small btn-info" id="refreshNotificationsBtn">🔄 Refresh Now</button>
+            </div>
+            <div class="notification-list" id="notificationList">
+                <div class="empty-state">
+                    <div class="upload-icon">🔔</div>
+                    <p>No new notifications</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="donate-btn-container">
+        <button class="donate-btn" id="donateBtn" title="Donate Product">🤝</button>
+    </div>
+    <div class="notification" id="notification"></div>
+    <script>
+        const karnatakaProducts = {
+            fruits: [
+                { name: "Apple", demand: "high", trend: "increasing", companies: ["Washington Apples", "Himalayan Fresh", "Safal"] },
+                { name: "Mango", demand: "high", trend: "stable", companies: ["Alphonso", "Totapuri", "Badami"] },
+                { name: "Banana", demand: "high", trend: "stable", companies: ["Robusta", "Rasthali", "Cavendish"] },
+                { name: "Orange", demand: "medium", trend: "increasing", companies: ["Nagpur Orange", "Coorg Orange", "Kinnow"] },
+                { name: "Grapes", demand: "medium", trend: "stable", companies: ["Bangalore Blue", "Thompson Seedless", "Anab-e-Shahi"] },
+                { name: "Papaya", demand: "medium", trend: "increasing", companies: ["Red Lady", "Pusa Delicious", "Coorg Honey"] },
+                { name: "Pomegranate", demand: "medium", trend: "increasing", companies: ["Bhagawa", "Ganesh", "Ruby"] },
+                { name: "Guava", demand: "low", trend: "stable", companies: ["Allahabad Safeda", "Lucknow-49", "Lalit"] },
+                { name: "Sapota", demand: "low", trend: "stable", companies: ["Cricket Ball", "Kalipatti", "Dholka"] },
+                { name: "Jackfruit", demand: "medium", trend: "increasing", companies: ["Local Farmers", "Organic India", "Naturally Yours"] },
+                { name: "Pineapple", demand: "medium", trend: "stable", companies: ["Kew", "Queen", "Mauritius"] },
+                { name: "Watermelon", demand: "high", trend: "stable", companies: ["Sugar Baby", "Crimson Sweet", "Charleston Gray"] },
+                { name: "Muskmelon", demand: "medium", trend: "stable", companies: ["Hara Madhu", "Pusa Rasraj", "Durgapura Madhu"] },
+                { name: "Sweet Lime", demand: "medium", trend: "stable", companies: ["Pune", "Nagpur", "Coorg"] },
+                { name: "Lemon", demand: "high", trend: "stable", companies: ["Eureka", "Lisbon", "Villafranca"] }
+            ],
+            vegetables: [
+                { name: "Tomato", demand: "high", trend: "stable", companies: ["Local Farmers", "Organic India", "Naturally Yours"] },
+                { name: "Onion", demand: "high", trend: "stable", companies: ["Nasik Onion", "Bangalore Onion", "Maharashtrian Onion"] },
+                { name: "Potato", demand: "high", trend: "stable", companies: ["Aloo", "Kufri", "Chipsona"] },
+                { name: "Carrot", demand: "medium", trend: "increasing", companies: ["Pusa Rudhira", "Nantes", "Danvers"] },
+                { name: "Cabbage", demand: "medium", trend: "stable", companies: ["Golden Acre", "Pusa Cabbage", "Green Express"] },
+                { name: "Cauliflower", demand: "medium", trend: "stable", companies: ["Snowball", "Pusa Snowball", "Early Kunwari"] },
+                { name: "Spinach", demand: "medium", trend: "increasing", companies: ["Palak", "Pusa Bharat", "All Green"] },
+                { name: "Brinjal", demand: "low", trend: "stable", companies: ["Purple Long", "Green Round", "White Egg"] },
+                { name: "Okra", demand: "medium", trend: "stable", companies: ["Pusa Sawani", "Parbhani Kranti", "Varsha Uphar"] },
+                { name: "Bitter Gourd", demand: "low", trend: "stable", companies: ["Coimbatore Local", "Pusa Do Mausami", "Priya"] },
+                { name: "Bottle Gourd", demand: "medium", trend: "stable", companies: ["Pusa Naveen", "Pusa Summer Prolific", "Arka Bahar"] },
+                { name: "Ridge Gourd", demand: "medium", trend: "stable", companies: ["Pusa Barsati", "Coimbatore Local", "Jaipur Long"] },
+                { name: "Pumpkin", demand: "medium", trend: "stable", companies: ["Pusa Vikas", "Arka Suryamukhi", "Local Varieties"] },
+                { name: "Beans", demand: "medium", trend: "stable", companies: ["Contender", "Arka Komal", "Local Varieties"] },
+                { name: "Peas", demand: "medium", trend: "increasing", companies: ["Arkel", "Azad P-1", "Pusa Pragati"] },
+                { name: "Radish", demand: "low", trend: "stable", companies: ["Pusa Chetki", "Japanese White", "Local Varieties"] },
+                { name: "Beetroot", demand: "medium", trend: "increasing", companies: ["Detroit Dark Red", "Crimson Globe", "Local Varieties"] },
+                { name: "Capsicum", demand: "medium", trend: "increasing", companies: ["California Wonder", "Yolo Wonder", "Orobelle"] },
+                { name: "Cucumber", demand: "medium", trend: "stable", companies: ["Pusa Sanyog", "Japanese Long", "Local Varieties"] }
+            ],
+            masala: [
+                { name: "Turmeric Powder", demand: "high", trend: "increasing", companies: ["MTR", "Sakthi", "Aachi"] },
+                { name: "Chili Powder", demand: "high", trend: "stable", companies: ["MTR", "Sakthi", "Aachi"] },
+                { name: "Coriander Powder", demand: "high", trend: "stable", companies: ["MTR", "Sakthi", "Aachi"] },
+                { name: "Cumin Powder", demand: "medium", trend: "increasing", companies: ["MTR", "Sakthi", "Aachi"] },
+                { name: "Garam Masala", demand: "medium", trend: "stable", companies: ["MTR", "Sakthi", "Aachi"] },
+                { name: "Sambar Powder", demand: "high", trend: "stable", companies: ["MTR", "Aachi", "Eastern"] },
+                { name: "Rasam Powder", demand: "medium", trend: "stable", companies: ["MTR", "Aachi", "Eastern"] },
+                { name: "Pepper Powder", demand: "medium", trend: "increasing", companies: ["MTR", "Sakthi", "Aachi"] },
+                { name: "Chicken Masala", demand: "high", trend: "stable", companies: ["MTR", "Aachi", "Eastern"] },
+                { name: "Fish Masala", demand: "medium", trend: "stable", companies: ["MTR", "Aachi", "Eastern"] },
+                { name: "Biryani Masala", demand: "high", trend: "increasing", companies: ["MTR", "Aachi", "Eastern"] },
+                { name: "Pav Bhaji Masala", demand: "medium", trend: "stable", companies: ["MTR", "Aachi", "Eastern"] },
+                { name: "Chat Masala", demand: "medium", trend: "stable", companies: ["MTR", "Aachi", "Eastern"] },
+                { name: "Tea Masala", demand: "medium", trend: "stable", companies: ["MTR", "Aachi", "Eastern"] },
+                { name: "Pickle Masala", demand: "medium", trend: "stable", companies: ["MTR", "Aachi", "Eastern"] }
+            ],
+            packed: [
+                { name: "Rice", demand: "high", trend: "stable", companies: ["India Gate", "Daawat", "Kohinoor"] },
+                { name: "Wheat Flour", demand: "high", trend: "stable", companies: ["Aashirvaad", "Pillsbury", "Nature Fresh"] },
+                { name: "Cooking Oil", demand: "high", trend: "stable", companies: ["Saffola", "Fortune", "Sunpure"] },
+                { name: "Sugar", demand: "high", trend: "stable", companies: ["Madhur", "Parry's", "Bharat"] },
+                { name: "Salt", demand: "high", trend: "stable", companies: ["Tata Salt", "Aashirvaad Salt", "Captain Cook"] },
+                { name: "Pulses", demand: "medium", trend: "stable", companies: ["Tata Sampann", "Aashirvaad", "Eastern"] },
+                { name: "Tea", demand: "high", trend: "stable", companies: ["Taj Mahal", "Red Label", "Tata Tea"] },
+                { name: "Coffee", demand: "medium", trend: "increasing", companies: ["Nescafe", "Bru", "Continental"] },
+                { name: "Biscuits", demand: "high", trend: "stable", companies: ["Parle-G", "Britannia", "Sunfeast"] },
+                { name: "Noodles", demand: "high", trend: "stable", companies: ["Maggi", "Top Ramen", "Wai Wai"] },
+                { name: "Pasta", demand: "medium", trend: "increasing", companies: ["Sunfeast", "Bambino", "MTR"] },
+                { name: "Vermicelli", demand: "medium", trend: "stable", companies: ["MTR", "Bambino", "Anil"] },
+                { name: "Puffed Rice", demand: "medium", trend: "stable", companies: ["MTR", "Aachi", "Eastern"] },
+                { name: "Flattened Rice", demand: "medium", trend: "stable", companies: ["MTR", "Aachi", "Eastern"] },
+                { name: "Ready to Eat", demand: "medium", trend: "increasing", companies: ["MTR", "ITC", "Haldiram's"] }
+            ],
+            unpacked: [
+                { name: "Toor Dal", demand: "high", trend: "stable", companies: ["Local Farmers", "Organic India", "Naturally Yours"] },
+                { name: "Moong Dal", demand: "high", trend: "stable", companies: ["Local Farmers", "Organic India", "Naturally Yours"] },
+                { name: "Urad Dal", demand: "high", trend: "stable", companies: ["Local Farmers", "Organic India", "Naturally Yours"] },
+                { name: "Chana Dal", demand: "high", trend: "stable", companies: ["Local Farmers", "Organic India", "Naturally Yours"] },
+                { name: "Masoor Dal", demand: "medium", trend: "stable", companies: ["Local Farmers", "Organic India", "Naturally Yours"] },
+                { name: "Rava", demand: "high", trend: "stable", companies: ["MTR", "Aachi", "Eastern"] },
+                { name: "Wheat Rava", demand: "medium", trend: "stable", companies: ["MTR", "Aachi", "Eastern"] },
+                { name: "Jaggery", demand: "medium", trend: "stable", companies: ["Local Farmers", "Organic India", "Naturally Yours"] },
+                { name: "Tamarind", demand: "medium", trend: "stable", companies: ["Local Farmers", "Organic India", "Naturally Yours"] },
+                { name: "Coconut", demand: "high", trend: "stable", companies: ["Local Farmers", "Organic India", "Naturally Yours"] },
+                { name: "Groundnut", demand: "medium", trend: "stable", companies: ["Local Farmers", "Organic India", "Naturally Yours"] },
+                { name: "Jowar", demand: "medium", trend: "stable", companies: ["Local Farmers", "Organic India", "Naturally Yours"] },
+                { name: "Bajra", demand: "medium", trend: "stable", companies: ["Local Farmers", "Organic India", "Naturally Yours"] },
+                { name: "Ragi", demand: "medium", trend: "increasing", companies: ["Local Farmers", "Organic India", "Naturally Yours"] },
+                { name: "Foxtail Millet", demand: "medium", trend: "increasing", companies: ["Local Farmers", "Organic India", "Naturally Yours"] }
+            ],
+            snacks: [
+                { name: "Chips", demand: "high", trend: "increasing", companies: ["Lays", "Bingo", "Pringles"] },
+                { name: "Namkeen", demand: "medium", trend: "stable", companies: ["Haldiram's", "Bikano", "Balaji"] },
+                { name: "Chocolate", demand: "high", trend: "increasing", companies: ["Cadbury", "Nestle", "Amul"] },
+                { name: "Sweets", demand: "medium", trend: "stable", companies: ["MTR", "Haldiram's", "Bikano"] },
+                { name: "Ice Cream", demand: "medium", trend: "increasing", companies: ["Amul", "Kwality Walls", "Vadilal"] },
+                { name: "Candy", demand: "low", trend: "stable", companies: ["Parle", "Alpenliebe", "Pulse"] },
+                { name: "Popcorn", demand: "low", trend: "increasing", companies: ["Act II", "Butterkist", "Popz"] },
+                { name: "Cookies", demand: "medium", trend: "stable", companies: ["Britannia", "Parle", "Sunfeast"] },
+                { name: "Mixture", demand: "medium", trend: "stable", companies: ["Haldiram's", "Bikano", "Balaji"] },
+                { name: "Murukku", demand: "medium", trend: "stable", companies: ["Haldiram's", "Bikano", "Balaji"] },
+                { name: "Samosa", demand: "high", trend: "stable", companies: ["Haldiram's", "Bikano", "Local Vendors"] },
+                { name: "Pakora", demand: "medium", trend: "stable", companies: ["Haldiram's", "Bikano", "Local Vendors"] },
+                { name: "Vada", demand: "medium", trend: "stable", companies: ["Haldiram's", "Bikano", "Local Vendors"] },
+                { name: "Bhujia", demand: "medium", trend: "stable", companies: ["Haldiram's", "Bikano", "Balaji"] },
+                { name: "Sev", demand: "medium", trend: "stable", companies: ["Haldiram's", "Bikano", "Balaji"] }
+            ],
+            beverages: [
+                { name: "Soft Drinks", demand: "high", trend: "stable", companies: ["Coca-Cola", "Pepsi", "Thums Up"] },
+                { name: "Fruit Juice", demand: "medium", trend: "increasing", companies: ["Tropicana", "Real", "Minute Maid"] },
+                { name: "Energy Drinks", demand: "medium", trend: "increasing", companies: ["Red Bull", "Monster", "Sting"] },
+                { name: "Buttermilk", demand: "medium", trend: "stable", companies: ["Amul", "Nandini", "Local Brands"] },
+                { name: "Lassi", demand: "medium", trend: "stable", companies: ["Amul", "Nandini", "Local Brands"] },
+                { name: "Coconut Water", demand: "medium", trend: "increasing", companies: ["Cocojal", "Real", "Local Brands"] },
+                { name: "Sugarcane Juice", demand: "medium", trend: "stable", companies: ["Local Vendors", "Organic India", "Naturally Yours"] },
+                { name: "Lemonade", demand: "medium", trend: "stable", companies: ["Local Vendors", "Organic India", "Naturally Yours"] },
+                { name: "Milkshake", demand: "medium", trend: "stable", companies: ["Amul", "Nandini", "Local Brands"] },
+                { name: "Cold Coffee", demand: "medium", trend: "increasing", companies: ["Café Coffee Day", "Starbucks", "Local Cafes"] }
+            ],
+            personalcare: [
+                { name: "Soap", demand: "high", trend: "stable", companies: ["Lifebuoy", "Dove", "Lux"] },
+                { name: "Shampoo", demand: "high", trend: "stable", companies: ["Dove", "Pantene", "Clinic Plus"] },
+                { name: "Toothpaste", demand: "high", trend: "stable", companies: ["Colgate", "Pepsodent", "Close-Up"] },
+                { name: "Hair Oil", demand: "medium", trend: "stable", companies: ["Parachute", "Dabur", "Himalaya"] },
+                { name: "Face Cream", demand: "medium", trend: "increasing", companies: ["Fair & Lovely", "Ponds", "Lakme"] },
+                { name: "Perfume", demand: "low", trend: "stable", companies: ["Park Avenue", "Fogg", "Wild Stone"] },
+                { name: "Deodorant", demand: "medium", trend: "increasing", companies: ["Axe", "Wild Stone", "Park Avenue"] },
+                { name: "Face Wash", demand: "medium", trend: "increasing", companies: ["Himalaya", "Neutrogena", "Clean & Clear"] },
+                { name: "Body Lotion", demand: "medium", trend: "stable", companies: ["Nivea", "Dove", "Vaseline"] },
+                { name: "Shaving Cream", demand: "medium", trend: "stable", companies: ["Gillette", "Axe", "Park Avenue"] },
+                { name: "Razor", demand: "medium", trend: "stable", companies: ["Gillette", "Astra", "Park Avenue"] },
+                { name: "Comb", demand: "low", trend: "stable", companies: ["Vega", "Local Brands"] },
+                { name: "Toothbrush", demand: "medium", trend: "stable", companies: ["Colgate", "Oral-B", "Sensodyne"] },
+                { name: "Talcum Powder", demand: "medium", trend: "stable", companies: ["Ponds", "Dove", "Nivea"] },
+                { name: "Sanitary Napkins", demand: "medium", trend: "increasing", companies: ["Whisper", "Stayfree", "Sofy"] }
+            ],
+            cleaning: [
+                { name: "Detergent", demand: "high", trend: "stable", companies: ["Surf Excel", "Ariel", "Tide"] },
+                { name: "Dishwash", demand: "high", trend: "stable", companies: ["Vim", "Pril", "Joy"] },
+                { name: "Floor Cleaner", demand: "medium", trend: "stable", companies: ["Harpic", "Domex", "Lizol"] },
+                { name: "Toilet Cleaner", demand: "medium", trend: "stable", companies: ["Harpic", "Domex", "Lizol"] },
+                { name: "Glass Cleaner", demand: "medium", trend: "stable", companies: ["Colin", "Local Brands"] },
+                { name: "Phenyl", demand: "medium", trend: "stable", companies: ["Harpic", "Local Brands"] },
+                { name: "Bleach", demand: "medium", trend: "stable", companies: ["Harpic", "Local Brands"] },
+                { name: "Air Freshener", demand: "medium", trend: "increasing", companies: ["Ambi Pur", "Godrej", "Local Brands"] },
+                { name: "Mosquito Repellent", demand: "medium", trend: "stable", companies: ["All Out", "Good Knight", "Mortein"] },
+                { name: "Baking Soda", demand: "medium", trend: "stable", companies: ["Local Brands"] }
+            ],
+            stationary: [
+                { name: "Notebooks", demand: "high", trend: "stable", companies: ["Classmate", "Camlin", "Navneet"] },
+                { name: "Pens", demand: "high", trend: "stable", companies: ["Reynolds", "Pilot", "Cello"] },
+                { name: "Pencils", demand: "high", trend: "stable", companies: ["Apsara", "Nataraj", "Camlin"] },
+                { name: "Erasers", demand: "medium", trend: "stable", companies: ["Apsara", "Faber-Castell", "Camlin"] },
+                { name: "Sharpeners", demand: "medium", trend: "stable", companies: ["Apsara", "Faber-Castell", "Camlin"] },
+                { name: "Rulers", demand: "medium", trend: "stable", companies: ["Apsara", "Faber-Castell", "Camlin"] },
+                { name: "Geometry Box", demand: "medium", trend: "stable", companies: ["Apsara", "Faber-Castell", "Camlin"] },
+                { name: "Crayons", demand: "medium", trend: "stable", companies: ["Camlin", "Faber-Castell", "Crayola"] },
+                { name: "Water Colors", demand: "medium", trend: "stable", companies: ["Camlin", "Faber-Castell", "Crayola"] },
+                { name: "Sketch Pens", demand: "medium", trend: "stable", companies: ["Camlin", "Faber-Castell", "Crayola"] },
+                { name: "Glue", demand: "medium", trend: "stable", companies: ["Fevicol", "Camlin", "Faber-Castell"] },
+                { name: "Scissors", demand: "medium", trend: "stable", companies: ["Faber-Castell", "Local Brands"] },
+                { name: "Files", demand: "medium", trend: "stable", companies: ["Kangaro", "Local Brands"] },
+                { name: "Folders", demand: "medium", trend: "stable", companies: ["Kangaro", "Local Brands"] },
+                { name: "School Bags", demand: "medium", trend: "stable", companies: ["Skybags", "Wildcraft", "Local Brands"] }
+            ],
+            electronics: [
+                { name: "Smartphone", demand: "high", trend: "increasing", companies: ["Samsung", "Xiaomi", "OnePlus"] },
+                { name: "Laptop", demand: "medium", trend: "stable", companies: ["Dell", "HP", "Lenovo"] },
+                { name: "Television", demand: "medium", trend: "stable", companies: ["Samsung", "LG", "Sony"] },
+                { name: "Refrigerator", demand: "medium", trend: "stable", companies: ["Samsung", "LG", "Whirlpool"] },
+                { name: "Washing Machine", demand: "medium", trend: "stable", companies: ["Samsung", "LG", "Whirlpool"] },
+                { name: "Air Conditioner", demand: "medium", trend: "increasing", companies: ["Samsung", "LG", "Voltas"] },
+                { name: "Headphones", demand: "medium", trend: "increasing", companies: ["JBL", "Sony", "Boat"] },
+                { name: "Smart Watch", demand: "low", trend: "increasing", companies: ["Samsung", "Apple", "Mi"] },
+                { name: "Tablet", demand: "medium", trend: "stable", companies: ["Samsung", "Apple", "Lenovo"] },
+                { name: "Camera", demand: "low", trend: "stable", companies: ["Canon", "Nikon", "Sony"] },
+                { name: "Speaker", demand: "medium", trend: "stable", companies: ["JBL", "Sony", "Boat"] },
+                { name: "Power Bank", demand: "medium", trend: "increasing", companies: ["Mi", "Anker", "Syska"] },
+                { name: "USB Cable", demand: "high", trend: "stable", companies: ["Mi", "Anker", "Local Brands"] },
+                { name: "Charger", demand: "high", trend: "stable", companies: ["Mi", "Anker", "Local Brands"] },
+                { name: "Earphones", demand: "high", trend: "stable", companies: ["JBL", "Sony", "Boat"] }
+            ]
+        };
+        
+        // Global notification system with simulated cross-device sync
+        class NotificationSystem {
+            constructor() {
+                this.notifications = JSON.parse(localStorage.getItem('globalNotifications')) || [];
+                this.lastSyncTime = parseInt(localStorage.getItem('lastSyncTime')) || 0;
+                this.syncInterval = null;
+                this.username = null;
+            }
+            
+            init(username) {
+                this.username = username;
+                this.startSync();
+                this.updateNotificationBadge();
+            }
+            
+            startSync() {
+                // Check for new notifications every 5 seconds
+                this.syncInterval = setInterval(() => {
+                    this.syncNotifications();
+                }, 5000);
+                
+                // Initial sync
+                this.syncNotifications();
+            }
+            
+            stopSync() {
+                if (this.syncInterval) {
+                    clearInterval(this.syncInterval);
+                    this.syncInterval = null;
+                }
+            }
+            
+            syncNotifications() {
+                const currentNotifications = JSON.parse(localStorage.getItem('globalNotifications')) || [];
+                const currentSyncTime = parseInt(localStorage.getItem('lastSyncTime')) || 0;
+                
+                // Check if there are new notifications
+                if (currentSyncTime > this.lastSyncTime) {
+                    const newNotifications = currentNotifications.filter(n => 
+                        n.timestamp > this.lastSyncTime &&
+                        (n.recipient === this.username || n.recipient === 'all')
+                    );
+                    
+                    if (newNotifications.length > 0) {
+                        newNotifications.forEach(notification => {
+                            this.showNotification(notification.message, notification.type);
+                        });
+                    }
+                    
+                    this.notifications = currentNotifications;
+                    this.lastSyncTime = currentSyncTime;
+                    this.updateNotificationBadge();
+                }
+                
+                this.updateSyncIndicator(true);
+            }
+            
+            addNotification(message, type, recipient = 'all', donationId = null) {
+                const notification = {
+                    id: Date.now(),
+                    message,
+                    type,
+                    timestamp: new Date().toISOString(),
+                    recipient,
+                    donationId,
+                    read: false
+                };
+                
+                this.notifications.push(notification);
+                localStorage.setItem('globalNotifications', JSON.stringify(this.notifications));
+                localStorage.setItem('lastSyncTime', Date.now().toString());
+                
+                // Trigger sync for all users
+                this.lastSyncTime = Date.now();
+                
+                return notification;
+            }
+            
+            markAsRead(notificationId) {
+                const notification = this.notifications.find(n => n.id === notificationId);
+                if (notification) {
+                    notification.read = true;
+                    localStorage.setItem('globalNotifications', JSON.stringify(this.notifications));
+                }
+            }
+            
+            markAllAsRead() {
+                this.notifications.forEach(n => {
+                    if (n.recipient === this.username || n.recipient === 'all') {
+                        n.read = true;
+                    }
+                });
+                localStorage.setItem('globalNotifications', JSON.stringify(this.notifications));
+                this.updateNotificationBadge();
+            }
+            
+            getUnreadCount() {
+                return this.notifications.filter(n => 
+                    !n.read && 
+                    (n.recipient === this.username || n.recipient === 'all')
+                ).length;
+            }
+            
+            getUserNotifications() {
+                return this.notifications.filter(n => 
+                    n.recipient === this.username || n.recipient === 'all'
+                ).sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+            }
+            
+            updateNotificationBadge() {
+                const badge = document.getElementById('notificationBadge');
+                const count = this.getUnreadCount();
+                
+                if (count > 0) {
+                    badge.textContent = count;
+                    badge.style.display = 'flex';
+                } else {
+                    badge.style.display = 'none';
+                }
+            }
+            
+            updateSyncIndicator(isActive) {
+                const indicator = document.getElementById('syncIndicator');
+                const modalIndicator = document.getElementById('modalSyncIndicator');
+                const statusText = document.getElementById('syncStatus');
+                
+                if (isActive) {
+                    indicator.className = 'sync-indicator active';
+                    modalIndicator.className = 'sync-indicator active';
+                    if (statusText) statusText.textContent = 'Connected';
+                } else {
+                    indicator.className = 'sync-indicator inactive';
+                    modalIndicator.className = 'sync-indicator inactive';
+                    if (statusText) statusText.textContent = 'Checking...';
+                }
+            }
+            
+            showNotification(message, type) {
+                const notification = document.getElementById('notification');
+                notification.textContent = message;
+                notification.className = `notification ${type}`;
+                notification.classList.add('show');
+                
+                setTimeout(() => {
+                    notification.classList.remove('show');
+                }, 5000);
+            }
+        }
+        
+        const notificationSystem = new NotificationSystem();
+        
+        window.addEventListener('DOMContentLoaded', () => {
+            const isLoggedIn = sessionStorage.getItem('isLoggedIn') === 'true';
+            const username = sessionStorage.getItem('username');
+            if (isLoggedIn && username) {
+                showMainApp(username);
+            }
+        });
+        
+        document.getElementById('loginForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const rememberMe = document.getElementById('rememberMe').checked;
+            const errorMessage = document.getElementById('errorMessage');
+            
+            if (username && password) {
+                sessionStorage.setItem('isLoggedIn', 'true');
+                sessionStorage.setItem('username', username);
+                
+                if (rememberMe) {
+                    localStorage.setItem('rememberedUser', username);
+                }
+                
+                showMainApp(username);
+            } else {
+                errorMessage.style.display = 'block';
+            }
+        });
+        
+        function showMainApp(username) {
+            document.getElementById('loginPage').style.display = 'none';
+            document.getElementById('mainApp').style.display = 'block';
+            document.getElementById('userDisplay').textContent = `Welcome, ${username}`;
+            
+            const rememberedUser = localStorage.getItem('rememberedUser');
+            if (rememberedUser) {
+                document.getElementById('username').value = rememberedUser;
+                document.getElementById('rememberMe').checked = true;
+            }
+            
+            initializeApp(username);
+        }
+        
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            notificationSystem.stopSync();
+            sessionStorage.removeItem('isLoggedIn');
+            sessionStorage.removeItem('username');
+            document.getElementById('loginPage').style.display = 'flex';
+            document.getElementById('mainApp').style.display = 'none';
+            const password = document.getElementById('password');
+            password.value = '';
+            notificationSystem.showNotification('You have been logged out', 'success');
+        });
+        
+        function initializeApp(username) {
+            let products = JSON.parse(localStorage.getItem('scannedProducts')) || [];
+            let donations = JSON.parse(localStorage.getItem('donations')) || [];
+            let detectedManufactureDate = null;
+            
+            // Initialize notification system
+            notificationSystem.init(username);
+            
+            // Notification modal
+            const notificationModal = document.getElementById('notificationModal');
+            const notificationBtn = document.getElementById('notificationBtn');
+            const notificationCloseBtn = notificationModal.querySelector('.close');
+            const refreshBtn = document.getElementById('refreshNotificationsBtn');
+            
+            notificationBtn.addEventListener('click', () => {
+                notificationModal.style.display = 'block';
+                renderNotifications();
+                notificationSystem.markAllAsRead();
+            });
+            
+            refreshBtn.addEventListener('click', () => {
+                notificationSystem.syncNotifications();
+                renderNotifications();
+                notificationSystem.showNotification('Notifications refreshed', 'info');
+            });
+            
+            notificationCloseBtn.addEventListener('click', () => {
+                notificationModal.style.display = 'none';
+            });
+            
+            window.addEventListener('click', (e) => {
+                if (e.target === notificationModal) {
+                    notificationModal.style.display = 'none';
+                }
+            });
+            
+            // Render notifications
+            function renderNotifications() {
+                const notificationList = document.getElementById('notificationList');
+                const userNotifications = notificationSystem.getUserNotifications();
+                
+                if (userNotifications.length === 0) {
+                    notificationList.innerHTML = `
+                        <div class="empty-state">
+                            <div class="upload-icon">🔔</div>
+                            <p>No new notifications</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                notificationList.innerHTML = '';
+                
+                userNotifications.forEach(notification => {
+                    const notificationItem = document.createElement('div');
+                    notificationItem.className = `notification-item ${notification.read ? '' : 'unread'}`;
+                    
+                    const date = new Date(notification.timestamp);
+                    const formattedDate = date.toLocaleDateString('en-US', {
+                        year: 'numeric',
+                        month: 'short',
+                        day: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    });
+                    
+                    notificationItem.innerHTML = `
+                        <div class="notification-message">${notification.message}</div>
+                        <div class="notification-time">${formattedDate}</div>
+                    `;
+                    
+                    notificationItem.addEventListener('click', () => {
+                        notificationSystem.markAsRead(notification.id);
+                        notificationItem.classList.remove('unread');
+                        notificationSystem.updateNotificationBadge();
+                    });
+                    
+                    notificationList.appendChild(notificationItem);
+                });
+            }
+            
+            const uploadArea = document.getElementById('uploadArea');
+            const fileInput = document.getElementById('fileInput');
+            const imagePreview = document.getElementById('imagePreview');
+            const previewImg = document.getElementById('previewImg');
+            const scanBtn = document.getElementById('scanBtn');
+            const loading = document.getElementById('loading');
+            const detectedInfo = document.getElementById('detectedInfo');
+            const detectedDate = document.getElementById('detectedDate');
+            const shelfLife = document.getElementById('shelfLife');
+            const customDaysGroup = document.getElementById('customDaysGroup');
+            const productList = document.getElementById('productList');
+            const cameraContainer = document.getElementById('cameraContainer');
+            const cameraView = document.getElementById('cameraView');
+            const captureBtn = document.getElementById('captureBtn');
+            const cancelCameraBtn = document.getElementById('cancelCameraBtn');
+            const scanResult = document.getElementById('scanResult');
+            let stream = null;
+            let isScanning = false;
+            
+            const uploadOption = document.getElementById('uploadOption');
+            const cameraOption = document.getElementById('cameraOption');
+            const manualOption = document.getElementById('manualOption');
+            const manualEntry = document.getElementById('manualEntry');
+            const manualShelfLife = document.getElementById('manualShelfLife');
+            const manualCustomDaysGroup = document.getElementById('manualCustomDaysGroup');
+            
+            let demandChart = null;
+            let currentCategory = 'all';
+            
+            const tabBtns = document.querySelectorAll('.tab-btn');
+            tabBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    tabBtns.forEach(b => b.classList.remove('active'));
+                    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                    btn.classList.add('active');
+                    document.getElementById(`${btn.getAttribute('data-tab')}-tab`).classList.add('active');
+                    
+                    if (btn.getAttribute('data-tab') === 'donations') {
+                        renderDonations();
+                    } else if (btn.getAttribute('data-tab') === 'mydonations') {
+                        renderMyDonations();
+                    } else if (btn.getAttribute('data-tab') === 'analytics') {
+                        initializeAnalytics();
+                    } else if (btn.getAttribute('data-tab') === 'reuse') {
+                        initializeReuseTab();
+                    }
+                });
+            });
+            
+            uploadOption.addEventListener('click', () => {
+                setActiveScanOption('upload');
+            });
+            
+            cameraOption.addEventListener('click', () => {
+                setActiveScanOption('camera');
+            });
+            
+            manualOption.addEventListener('click', () => {
+                setActiveScanOption('manual');
+            });
+            
+            function setActiveScanOption(option) {
+                uploadOption.classList.remove('active');
+                cameraOption.classList.remove('active');
+                manualOption.classList.remove('active');
+                
+                uploadArea.style.display = 'none';
+                cameraContainer.style.display = 'none';
+                manualEntry.style.display = 'none';
+                imagePreview.style.display = 'none';
+                detectedInfo.style.display = 'none';
+                
+                if (stream) {
+                    stream.getTracks().forEach(track => track.stop());
+                    stream = null;
+                }
+                
+                isScanning = false;
+                captureBtn.classList.remove('scanning');
+                captureBtn.innerHTML = '📷';
+                scanResult.style.display = 'none';
+                
+                switch(option) {
+                    case 'upload':
+                        uploadOption.classList.add('active');
+                        uploadArea.style.display = 'block';
+                        break;
+                    case 'camera':
+                        cameraOption.classList.add('active');
+                        cameraContainer.style.display = 'block';
+                        startCamera();
+                        break;
+                    case 'manual':
+                        manualOption.classList.add('active');
+                        manualEntry.style.display = 'block';
+                        break;
+                }
+            }
+            
+            async function startCamera() {
+                try {
+                    stream = await navigator.mediaDevices.getUserMedia({ 
+                        video: { 
+                            facingMode: 'environment',
+                            width: { ideal: 1280 },
+                            height: { ideal: 720 }
+                        } 
+                    });
+                    cameraView.srcObject = stream;
+                } catch (error) {
+                    console.error('Error accessing camera:', error);
+                    notificationSystem.showNotification('Unable to access camera', 'danger');
+                    setActiveScanOption('upload');
+                }
+            }
+            
+            captureBtn.addEventListener('click', async () => {
+                if (!isScanning) {
+                    isScanning = true;
+                    captureBtn.classList.add('scanning');
+                    captureBtn.innerHTML = '⏸️';
+                    scanResult.style.display = 'block';
+                    scanResult.textContent = 'Scanning for dates...';
+                    await scanFromCamera();
+                } else {
+                    isScanning = false;
+                    captureBtn.classList.remove('scanning');
+                    captureBtn.innerHTML = '📷';
+                    scanResult.style.display = 'none';
+                }
+            });
+            
+            async function scanFromCamera() {
+                if (!isScanning || !stream) return;
+                
+                try {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = cameraView.videoWidth;
+                    canvas.height = cameraView.videoHeight;
+                    const context = canvas.getContext('2d');
+                    context.drawImage(cameraView, 0, 0, canvas.width, canvas.height);
+                    const imageDataUrl = canvas.toDataURL('image/jpeg', 0.8);
+                    
+                    const result = await Tesseract.recognize(
+                        imageDataUrl,
+                        'eng',
+                        { 
+                            logger: m => {
+                                if (m.status === 'recognizing text') {
+                                    scanResult.textContent = `Scanning... ${Math.round(m.progress * 100)}%`;
+                                }
+                            }
+                        }
+                    );
+                    
+                    const dates = extractDates(result.data.text);
+                    if (dates.length > 0) {
+                        detectedManufactureDate = dates[0];
+                        scanResult.innerHTML = `✅ Date detected: ${formatDate(detectedManufactureDate)}<br>Click to use this date`;
+                        scanResult.style.background = 'rgba(38, 222, 129, 0.9)';
+                        isScanning = false;
+                        captureBtn.classList.remove('scanning');
+                        captureBtn.innerHTML = '📷';
+                        
+                        setTimeout(() => {
+                            previewImg.src = imageDataUrl;
+                            imagePreview.style.display = 'block';
+                            detectedDate.textContent = `Detected Date: ${formatDate(detectedManufactureDate)}`;
+                            detectedInfo.style.display = 'block';
+                            scanResult.style.display = 'none';
+                            
+                            if (stream) {
+                                stream.getTracks().forEach(track => track.stop());
+                                stream = null;
+                            }
+                            cameraContainer.style.display = 'none';
+                        }, 1500);
+                    } else {
+                        scanResult.textContent = 'No date found. Keep scanning...';
+                        scanResult.style.background = 'rgba(255, 165, 2, 0.9)';
+                        
+                        if (isScanning) {
+                            setTimeout(() => scanFromCamera(), 1000);
+                        }
+                    }
+                } catch (error) {
+                    console.error('OCR Error:', error);
+                    scanResult.textContent = 'Error scanning. Try again...';
+                    scanResult.style.background = 'rgba(255, 71, 87, 0.9)';
+                    
+                    if (isScanning) {
+                        setTimeout(() => scanFromCamera(), 2000);
+                    }
+                }
+            }
+            
+            cancelCameraBtn.addEventListener('click', () => {
+                if (stream) {
+                    stream.getTracks().forEach(track => track.stop());
+                    stream = null;
+                }
+                
+                isScanning = false;
+                captureBtn.classList.remove('scanning');
+                captureBtn.innerHTML = '📷';
+                scanResult.style.display = 'none';
+                setActiveScanOption('upload');
+            });
+            
+            manualShelfLife.addEventListener('change', () => {
+                manualCustomDaysGroup.style.display = manualShelfLife.value === 'custom' ? 'block' : 'none';
+            });
+            
+            document.getElementById('saveManualProduct').addEventListener('click', () => {
+                const productName = document.getElementById('manualProductName').value;
+                const manufactureDate = document.getElementById('manualManufactureDate').value;
+                
+                if (!productName || !manufactureDate) {
+                    notificationSystem.showNotification('Please enter product name and manufacture date', 'warning');
+                    return;
+                }
+                
+                let shelfLifeDays = parseInt(manualShelfLife.value);
+                if (manualShelfLife.value === 'custom') {
+                    shelfLifeDays = parseInt(document.getElementById('manualCustomDays').value);
+                    if (!shelfLifeDays || shelfLifeDays < 1) {
+                        notificationSystem.showNotification('Please enter valid shelf life days', 'warning');
+                        return;
+                    }
+                }
+                
+                const expiryDate = new Date(manufactureDate);
+                expiryDate.setDate(expiryDate.getDate() + shelfLifeDays);
+                
+                const product = {
+                    id: Date.now(),
+                    name: productName,
+                    manufactureDate: new Date(manufactureDate).toISOString(),
+                    expiryDate: expiryDate.toISOString(),
+                    shelfLifeDays: shelfLifeDays
+                };
+                
+                products.push(product);
+                localStorage.setItem('scannedProducts', JSON.stringify(products));
+                
+                document.getElementById('manualProductName').value = '';
+                document.getElementById('manualManufactureDate').value = '';
+                document.getElementById('manualCustomDays').value = '';
+                manualShelfLife.value = '30';
+                manualCustomDaysGroup.style.display = 'none';
+                
+                renderProducts();
+                checkExpiryNotifications();
+                notificationSystem.showNotification('Product saved successfully!', 'success');
+            });
+            
+            const modal = document.getElementById('donationModal');
+            const donateBtn = document.getElementById('donateBtn');
+            const closeBtn = document.querySelector('.close');
+            
+            donateBtn.addEventListener('click', () => {
+                modal.style.display = 'block';
+            });
+            
+            closeBtn.addEventListener('click', () => {
+                modal.style.display = 'none';
+            });
+            
+            window.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    modal.style.display = 'none';
+                }
+            });
+            
+            const claimModal = document.getElementById('claimModal');
+            const claimCloseBtn = claimModal.querySelector('.close');
+            
+            claimCloseBtn.addEventListener('click', () => {
+                claimModal.style.display = 'none';
+            });
+            
+            window.addEventListener('click', (e) => {
+                if (e.target === claimModal) {
+                    claimModal.style.display = 'none';
+                }
+            });
+            
+            document.getElementById('submitDonation').addEventListener('click', () => {
+                const productName = document.getElementById('donationProductName').value;
+                const quantity = document.getElementById('donationQuantity').value;
+                const expiry = document.getElementById('donationExpiry').value;
+                const description = document.getElementById('donationDescription').value;
+                const contact = document.getElementById('donationContact').value;
+                
+                if (!productName || !quantity || !expiry || !contact) {
+                    notificationSystem.showNotification('Please fill in all required fields', 'warning');
+                    return;
+                }
+                
+                const donation = {
+                    id: Date.now(),
+                    productName,
+                    quantity,
+                    expiry,
+                    description,
+                    contact,
+                    donor: username,
+                    timestamp: new Date().toISOString(),
+                    status: 'available',
+                    interestedUsers: []
+                };
+                
+                donations.push(donation);
+                localStorage.setItem('donations', JSON.stringify(donations));
+                
+                // Create a global notification for all users about new donation
+                notificationSystem.addNotification(
+                    `🎁 New donation available: ${productName} (Quantity: ${quantity})`,
+                    'donation',
+                    'all',
+                    donation.id
+                );
+                
+                document.getElementById('donationProductName').value = '';
+                document.getElementById('donationQuantity').value = '';
+                document.getElementById('donationExpiry').value = '';
+                document.getElementById('donationDescription').value = '';
+                document.getElementById('donationContact').value = '';
+                modal.style.display = 'none';
+                
+                renderDonations();
+                renderMyDonations();
+                notificationSystem.showNotification('Donation submitted successfully!', 'success');
+            });
+            
+            function renderDonations() {
+                const donationList = document.getElementById('donationList');
+                const availableDonations = donations.filter(d => 
+                    d.donor !== username && d.status === 'available'
+                );
+                
+                if (availableDonations.length === 0) {
+                    donationList.innerHTML = `
+                        <div class="empty-state">
+                            <div class="upload-icon">🤝</div>
+                            <p>No donations available yet</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                donationList.innerHTML = '';
+                availableDonations.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+                
+                availableDonations.forEach(donation => {
+                    const donationDate = new Date(donation.timestamp);
+                    const expiryDate = new Date(donation.expiry);
+                    const today = new Date();
+                    today.setHours(0, 0, 0, 0);
+                    const daysUntilExpiry = Math.ceil((expiryDate - today) / (1000 * 60 * 60 * 24)); 
+                    
+                    let expiryStatus = '';
+                    if (daysUntilExpiry < 0) {
+                        expiryStatus = `<span class="status-expired">Expired</span>`;
+                    } else if (daysUntilExpiry <= 7) {
+                        expiryStatus = `<span class="status-warning">Expires in ${daysUntilExpiry} days</span>`;
+                    } else {
+                        expiryStatus = `<span class="status-good">Expires in ${daysUntilExpiry} days</span>`;
+                    }
+                    
+                    const hasShownInterest = donation.interestedUsers && 
+                        donation.interestedUsers.some(user => user.username === username);
+                    
+                    const donationItem = document.createElement('div');
+                    donationItem.className = 'donation-item';
+                    donationItem.innerHTML = `
+                        <div class="donation-title">${donation.productName} (Quantity: ${donation.quantity})</div>
+                        <div class="donation-details">${donation.description || 'No description provided'}</div>
+                        <div class="donation-details">Expiry: ${formatDate(expiryDate)} ${expiryStatus}</div>
+                        <div class="donation-contact">Contact: ${donation.contact}</div>
+                        <div class="donation-timestamp">Posted by ${donation.donor} on ${formatDate(donationDate)}</div>
+                        <div class="donation-actions">
+                            ${hasShownInterest ? 
+                                `<button class="interest-btn interest-claimed" disabled>You've shown interest</button>` :
+                                `<button class="interest-btn interest-yes" data-id="${donation.id}">I Need This</button>
+                                 <button class="interest-btn interest-no" data-id="${donation.id}">Not Interested</button>`
+                            }
+                        </div>
+                    `;
+                    donationList.appendChild(donationItem);
+                });
+                
+                document.querySelectorAll('.interest-yes').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const donationId = parseInt(e.target.getAttribute('data-id'));
+                        showInterestInDonation(donationId, true);
+                    });
+                });
+                
+                document.querySelectorAll('.interest-no').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const donationId = parseInt(e.target.getAttribute('data-id'));
+                        showInterestInDonation(donationId, false);
+                    });
+                });
+            }
+            
+            function renderMyDonations() {
+                const myDonationList = document.getElementById('myDonationList');
+                const myDonations = donations.filter(d => d.donor === username);
+                
+                if (myDonations.length === 0) {
+                    myDonationList.innerHTML = `
+                        <div class="empty-state">
+                            <div class="upload-icon">🤝</div>
+                            <p>You haven't made any donations yet</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                myDonationList.innerHTML = '';
+                myDonations.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+                
+                myDonations.forEach(donation => {
+                    const donationDate = new Date(donation.timestamp);
+                    const expiryDate = new Date(donation.expiry);
+                    const today = new Date();
+                    today.setHours(0, 0, 0, 0);
+                    const daysUntilExpiry = Math.ceil((expiryDate - today) / (1000 * 60 * 60 * 24));
+                    
+                    let expiryStatus = '';
+                    if (daysUntilExpiry < 0) {
+                        expiryStatus = `<span class="status-expired">Expired</span>`;
+                    } else if (daysUntilExpiry <= 7) {
+                        expiryStatus = `<span class="status-warning">Expires in ${daysUntilExpiry} days</span>`;
+                    } else {
+                        expiryStatus = `<span class="status-good">Expires in ${daysUntilExpiry} days</span>`;
+                    }
+                    
+                    let statusBadge = '';
+                    if (donation.status === 'claimed') {
+                        statusBadge = `<span class="status-expired">Claimed</span>`;
+                    } else if (donation.interestedUsers && donation.interestedUsers.length > 0) {
+                        statusBadge = `<span class="status-warning">${donation.interestedUsers.length} interested</span>`;
+                    } else {
+                        statusBadge = `<span class="status-good">Available</span>`;
+                    }
+                    
+                    const donationItem = document.createElement('div');
+                    donationItem.className = 'donation-item';
+                    donationItem.innerHTML = `
+                        <div class="donation-title">${donation.productName} (Quantity: ${donation.quantity}) ${statusBadge}</div>
+                        <div class="donation-details">${donation.description || 'No description provided'}</div>
+                        <div class="donation-details">Expiry: ${formatDate(expiryDate)} ${expiryStatus}</div>
+                        <div class="donation-timestamp">Posted on ${formatDate(donationDate)}</div>
+                        <div class="donation-actions">
+                            ${donation.status === 'available' && donation.interestedUsers && donation.interestedUsers.length > 0 ?
+                                `<button class="btn btn-info" data-id="${donation.id}">View Interested Users</button>` : ''
+                            }
+                            ${donation.status === 'available' ?
+                                `<button class="btn btn-danger" data-id="${donation.id}">Remove Donation</button>` : ''
+                            }
+                        </div>
+                    `;
+                    myDonationList.appendChild(donationItem);
+                });
+                
+                document.querySelectorAll('.btn-info').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const donationId = parseInt(e.target.getAttribute('data-id'));
+                        showInterestedUsers(donationId);
+                    });
+                });
+                
+                document.querySelectorAll('.btn-danger').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const donationId = parseInt(e.target.getAttribute('data-id'));
+                        removeDonation(donationId);
+                    });
+                });
+            }
+            
+            function showInterestInDonation(donationId, isInterested) {
+                const donationIndex = donations.findIndex(d => d.id === donationId);
+                if (donationIndex === -1) return;
+                
+                if (!donations[donationIndex].interestedUsers) {
+                    donations[donationIndex].interestedUsers = [];
+                }
+                
+                if (isInterested) {
+                    donations[donationIndex].interestedUsers.push({
+                        username: username,
+                        timestamp: new Date().toISOString()
+                    });
+                    
+                    // Create a notification for the donor
+                    notificationSystem.addNotification(
+                        `👤 ${username} is interested in your donation: ${donations[donationIndex].productName}`,
+                        'info',
+                        donations[donationIndex].donor,
+                        donationId
+                    );
+                    
+                    notificationSystem.showNotification('Your interest has been recorded!', 'success');
+                } else {
+                    donations[donationIndex].interestedUsers = donations[donationIndex].interestedUsers.filter(
+                        user => user.username !== username
+                    );
+                    notificationSystem.showNotification('You will not be notified about this donation', 'success');
+                }
+                
+                localStorage.setItem('donations', JSON.stringify(donations));
+                renderDonations();
+            }
+            
+            function showInterestedUsers(donationId) {
+                const donation = donations.find(d => d.id === donationId);
+                if (!donation || !donation.interestedUsers || donation.interestedUsers.length === 0) return;
+                
+                const claimList = document.getElementById('claimList');
+                claimList.innerHTML = '';
+                
+                donation.interestedUsers.forEach(user => {
+                    const claimItem = document.createElement('div');
+                    claimItem.className = 'claim-item';
+                    claimItem.innerHTML = `
+                        <div class="claim-info">
+                            <div class="claim-name">${user.username}</div>
+                            <div class="claim-contact">Interested on ${formatDate(new Date(user.timestamp))}</div>
+                        </div>
+                        <div class="claim-actions">
+                            <button class="btn btn-info" data-username="${user.username}">Contact</button>
+                            <button class="btn btn-success" data-username="${user.username}">Mark as Claimed</button>
+                        </div>
+                    `;
+                    claimList.appendChild(claimItem);
+                });
+                
+                document.querySelectorAll('.btn-info').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const interestedUsername = e.target.getAttribute('data-username');
+                        notificationSystem.showNotification(`Contact ${interestedUsername} to arrange pickup`, 'info');
+                    });
+                });
+                
+                document.querySelectorAll('.btn-success').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const interestedUsername = e.target.getAttribute('data-username');
+                        markDonationAsClaimed(donationId, interestedUsername);
+                    });
+                });
+                
+                claimModal.style.display = 'block';
+            }
+            
+            function markDonationAsClaimed(donationId, claimedBy) {
+                const donationIndex = donations.findIndex(d => d.id === donationId);
+                if (donationIndex === -1) return;
+                
+                donations[donationIndex].status = 'claimed';
+                donations[donationIndex].claimedBy = claimedBy;
+                donations[donationIndex].claimedAt = new Date().toISOString();
+                
+                localStorage.setItem('donations', JSON.stringify(donations));
+                claimModal.style.display = 'none';
+                renderMyDonations();
+                notificationSystem.showNotification(`Donation marked as claimed by ${claimedBy}`, 'success');
+            }
+            
+            function removeDonation(donationId) {
+                const donationIndex = donations.findIndex(d => d.id === donationId);
+                if (donationIndex === -1) return;
+                
+                donations.splice(donationIndex, 1);
+                localStorage.setItem('donations', JSON.stringify(donations));
+                renderMyDonations();
+                notificationSystem.showNotification('Donation removed', 'success');
+            }
+            
+            uploadArea.addEventListener('click', () => fileInput.click());
+            
+            uploadArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadArea.style.background = '#e8ebff';
+            });
+            
+            uploadArea.addEventListener('dragleave', () => {
+                uploadArea.style.background = '#f8f9ff';
+            });
+            
+            uploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadArea.style.background = '#f8f9ff';
+                const files = e.dataTransfer.files;
+                if (files.length > 0) handleFile(files[0]);
+            });
+            
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files.length > 0) handleFile(e.target.files[0]);
+            });
+            
+            function handleFile(file) {
+                if (!file.type.startsWith('image/')) {
+                    notificationSystem.showNotification('Please upload an image file', 'warning');
+                    return;
+                }
+                
+                if (file.size > 5 * 1024 * 1024) {
+                    notificationSystem.showNotification('File size must be less than 5MB', 'warning');
+                    return;
+                }
+                
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    previewImg.src = e.target.result;
+                    imagePreview.style.display = 'block';
+                    detectedInfo.style.display = 'none';
+                };
+                reader.readAsDataURL(file);
+            }
+            
+            scanBtn.addEventListener('click', async () => {
+                loading.style.display = 'block';
+                scanBtn.disabled = true;
+                
+                try {
+                    const result = await Tesseract.recognize(
+                        previewImg.src,
+                        'eng',
+                        { logger: m => console.log(m) }
+                    );
+                    
+                    const dates = extractDates(result.data.text);
+                    if (dates.length > 0) {
+                        detectedManufactureDate = dates[0];
+                        detectedDate.textContent = `Detected Date: ${formatDate(detectedManufactureDate)}`;
+                        detectedInfo.style.display = 'block';
+                        notificationSystem.showNotification('Date detected successfully!', 'success');
+                    } else {
+                        notificationSystem.showNotification('No date found in image', 'warning');
+                    }
+                } catch (error) {
+                    console.error('OCR Error:', error);
+                    notificationSystem.showNotification('Error scanning image', 'danger');
+                } finally {
+                    loading.style.display = 'none';
+                    scanBtn.disabled = false;
+                }
+            });
+            
+            function extractDates(text) {
+                const dates = [];
+                const processedDates = new Set();
+                
+                text = text.replace(/l/g, '1').replace(/O/g, '0').replace(/I/g, '1');
+                
+                const pattern1 = /(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{2,4})/g;
+                let match;
+                
+                while ((match = pattern1.exec(text)) !== null) {
+                    const day = parseInt(match[1]);
+                    const month = parseInt(match[2]);
+                    let year = parseInt(match[3]);
+                    
+                    if (year < 100) year += 2000;
+                    
+                    if (isValidDate(day, month, year)) {
+                        const date = new Date(year, month - 1, day);
+                        const dateKey = `${year}-${month}-${day}`;
+                        
+                        if (!processedDates.has(dateKey)) {
+                            processedDates.add(dateKey);
+                            dates.push(date);
+                        }
+                    }
+                }
+                
+                const pattern2 = /(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{1,2}),?\s+(\d{2,4})/gi;
+                
+                while ((match = pattern2.exec(text)) !== null) {
+                    const month = getMonthNumber(match[1]);
+                    const day = parseInt(match[2]);
+                    let year = parseInt(match[3]);
+                    
+                    if (year < 100) year += 2000;
+                    
+                    if (isValidDate(day, month, year)) {
+                        const date = new Date(year, month - 1, day);
+                        const dateKey = `${year}-${month}-${day}`;
+                        
+                        if (!processedDates.has(dateKey)) {
+                            processedDates.add(dateKey);
+                            dates.push(date);
+                        }
+                    }
+                }
+                
+                const pattern3 = /(\d{1,2})\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{2,4})/gi;
+                
+                while ((match = pattern3.exec(text)) !== null) {
+                    const day = parseInt(match[1]);
+                    const month = getMonthNumber(match[2]);
+                    let year = parseInt(match[3]);
+                    
+                    if (year < 100) year += 2000;
+                    
+                    if (isValidDate(day, month, year)) {
+                        const date = new Date(year, month - 1, day);
+                        const dateKey = `${year}-${month}-${day}`;
+                        
+                        if (!processedDates.has(dateKey)) {
+                            processedDates.add(dateKey);
+                            dates.push(date);
+                        }
+                    }
+                }
+                
+                return dates.sort((a, b) => b - a);
+            }
+            
+            function getMonthNumber(monthName) {
+                const months = {
+                    'jan': 1, 'january': 1, 'feb': 2, 'february': 2, 'mar': 3, 'march': 3,
+                    'apr': 4, 'april': 4, 'may': 5, 'jun': 6, 'june': 6, 'jul': 7, 'july': 7,
+                    'aug': 8, 'august': 8, 'sep': 9, 'september': 9, 'oct': 10, 'october': 10,
+                    'nov': 11, 'november': 11, 'dec': 12, 'december': 12
+                };
+                return months[monthName.toLowerCase()] || 0;
+            }    
+            
+            function isValidDate(day, month, year) {
+                if (day < 1 || day > 31) return false;
+                if (month < 1 || month > 12) return false;
+                if (year < 2000 || year > 2030) return false;
+                
+                const date = new Date(year, month - 1, day);
+                return !isNaN(date.getTime()) && 
+                       date.getDate() === day && 
+                       date.getMonth() === month - 1 && 
+                       date.getFullYear() === year;
+            }
+            
+            function formatDate(date) {
+                return date.toLocaleDateString('en-US', {
+                    year: 'numeric', month: 'long', day: 'numeric'
+                });
+            }
+            
+            shelfLife.addEventListener('change', () => {
+                customDaysGroup.style.display = shelfLife.value === 'custom' ? 'block' : 'none';
+            });
+            
+            document.getElementById('saveProduct').addEventListener('click', () => {
+                const productName = document.getElementById('productName').value;
+                
+                if (!productName) {
+                    notificationSystem.showNotification('Please enter a product name', 'warning');
+                    return;
+                }
+                
+                let shelfLifeDays = parseInt(shelfLife.value);
+                if (shelfLife.value === 'custom') {
+                    shelfLifeDays = parseInt(document.getElementById('customDays').value);
+                    if (!shelfLifeDays || shelfLifeDays < 1) {
+                        notificationSystem.showNotification('Please enter valid shelf life days', 'warning');
+                        return;
+                    }
+                }
+                
+                const expiryDate = new Date(detectedManufactureDate);
+                expiryDate.setDate(expiryDate.getDate() + shelfLifeDays);
+                
+                const product = {
+                    id: Date.now(),
+                    name: productName,
+                    manufactureDate: detectedManufactureDate.toISOString(),
+                    expiryDate: expiryDate.toISOString(),
+                    shelfLifeDays: shelfLifeDays
+                };
+                
+                products.push(product);
+                localStorage.setItem('scannedProducts', JSON.stringify(products));
+                
+                document.getElementById('productName').value = '';
+                document.getElementById('customDays').value = '';
+                shelfLife.value = '30';
+                customDaysGroup.style.display = 'none';
+                imagePreview.style.display = 'none';
+                detectedInfo.style.display = 'none';
+                
+                renderProducts();
+                checkExpiryNotifications();
+                notificationSystem.showNotification('Product saved successfully!', 'success');
+            });
+            
+            function renderProducts() {
+                if (products.length === 0) {
+                    productList.innerHTML = `
+                        <div class="empty-state">
+                            <div class="upload-icon">📦</div>
+                            <p>No products tracked yet</p>
+                        </div>
+                    `;
+                    updateStats();
+                    return;
+                }
+                
+                productList.innerHTML = '';
+                products.sort((a, b) => new Date(a.expiryDate) - new Date(b.expiryDate));
+                
+                products.forEach(product => {
+                    const manufactureDate = new Date(product.manufactureDate);
+                    const expiryDate = new Date(product.expiryDate);
+                    const today = new Date();
+                    today.setHours(0, 0, 0, 0);
+                    const daysUntilExpiry = Math.ceil((expiryDate - today) / (1000 * 60 * 60 * 24));
+                    
+                    let statusClass, statusText;
+                    if (daysUntilExpiry < 0) {
+                        statusClass = 'status-expired';
+                        statusText = `Expired ${Math.abs(daysUntilExpiry)} days ago`;
+                    } else if (daysUntilExpiry <= 7) {
+                        statusClass = 'status-warning';
+                        statusText = daysUntilExpiry === 0 ? 'Expires Today' : `${daysUntilExpiry} days left`;
+                    } else {
+                        statusClass = 'status-good';
+                        statusText = `${daysUntilExpiry} days left`;
+                    }
+                    
+                    const productItem = document.createElement('div');
+                    productItem.className = 'product-item';
+                    productItem.innerHTML = `
+                        <div>
+                            <div class="product-name">${product.name}</div>
+                            <div class="product-dates">
+                                MFG: ${formatDate(manufactureDate)} | EXP: ${formatDate(expiryDate)}
+                            </div>
+                        </div>
+                        <div>
+                            <span class="product-status ${statusClass}">${statusText}</span>
+                            <button class="delete-btn" data-id="${product.id}">🗑️</button>
+                        </div>
+                    `;
+                    productList.appendChild(productItem);
+                });
+                
+                document.querySelectorAll('.delete-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const id = parseInt(e.target.getAttribute('data-id'));
+                        products = products.filter(p => p.id !== id);
+                        localStorage.setItem('scannedProducts', JSON.stringify(products));
+                        renderProducts();
+                        updateStats();
+                        notificationSystem.showNotification('Product deleted', 'success');
+                    });
+                });
+                
+                updateStats();
+            }
+            
+            function updateStats() {
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                
+                let expiringSoon = 0;
+                let expired = 0;
+                
+                products.forEach(product => {
+                    const expiryDate = new Date(product.expiryDate);
+                    const daysUntilExpiry = Math.ceil((expiryDate - today) / (1000 * 60 * 60 * 24));
+                    
+                    if (daysUntilExpiry < 0) {
+                        expired++;
+                    } else if (daysUntilExpiry <= 7) {
+                        expiringSoon++;
+                    }
+                });
+                
+                document.getElementById('totalProducts').textContent = products.length;
+                document.getElementById('expiringSoon').textContent = expiringSoon;
+                document.getElementById('expired').textContent = expired;
+            }
+            
+            function checkExpiryNotifications() {
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                
+                products.forEach(product => {
+                    const expiryDate = new Date(product.expiryDate);
+                    const daysUntilExpiry = Math.ceil((expiryDate - today) / (1000 * 60 * 60 * 24));
+                    
+                    if (daysUntilExpiry === 0) {
+                        notificationSystem.showNotification(`⚠️ ${product.name} expires TODAY!`, 'warning');
+                    } else if (daysUntilExpiry < 0) {
+                        notificationSystem.showNotification(`❌ ${product.name} has EXPIRED!`, 'danger');
+                    } else if (daysUntilExpiry <= 3) {
+                        notificationSystem.showNotification(`⏰ ${product.name} expires in ${daysUntilExpiry} days`, 'warning');
+                    }
+                });
+            }
+            
+            function initializeAnalytics() {
+                const categoryFilters = document.querySelectorAll('.category-filter');
+                categoryFilters.forEach(filter => {
+                    filter.addEventListener('click', () => {
+                        categoryFilters.forEach(f => f.classList.remove('active'));
+                        filter.classList.add('active');
+                        currentCategory = filter.getAttribute('data-category');
+                        updateDemandChart();
+                    });
+                });
+                
+                const productSearch = document.getElementById('productSearch');
+                productSearch.addEventListener('input', () => {
+                    searchProduct(productSearch.value);
+                });
+                
+                updateDemandChart();
+            }
+            
+            function updateDemandChart() {
+                const ctx = document.getElementById('demandChart').getContext('2d');
+                const years = ['2019', '2020', '2021', '2022', '2023', '2024', '2025'];
+                let productsToShow = [];
+                
+                if (currentCategory === 'all') {
+                    Object.keys(karnatakaProducts).forEach(category => {
+                        productsToShow = productsToShow.concat(karnatakaProducts[category].slice(0, 3));
+                    });
+                } else {
+                    productsToShow = karnatakaProducts[currentCategory] || [];
+                }
+                
+                const datasets = productsToShow.map((product, index) => {
+                    const color = getColorForIndex(index);
+                    const demandLevel = getDemandLevelValue(product.demand);
+                    const trend = product.trend;
+                    
+                    const data = years.map((year, yearIndex) => {
+                        let value = demandLevel;
+                        if (trend === 'increasing') {
+                            value += yearIndex * 5;
+                        } else if (trend === 'decreasing') {
+                            value -= yearIndex * 3;
+                        }
+                        value += Math.random() * 10 - 5;
+                        return Math.max(0, Math.min(100, value));
+                    });
+                    
+                    return {
+                        label: product.name,
+                        data: data,
+                        backgroundColor: color + '40',
+                        borderColor: color,
+                        borderWidth: 2,
+                        tension: 0.3
+                    };
+                });
+                
+                if (demandChart) {
+                    demandChart.destroy();
+                }
+                
+                demandChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: years,
+                        datasets: datasets
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            title: {
+                                display: true,
+                                text: 'Product Demand Trend (2019-2025)',
+                                font: {
+                                    size: 16
+                                }
+                            },
+                            legend: {
+                                display: true,
+                                position: 'bottom'
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                max: 100,
+                                title: {
+                                    display: true,
+                                    text: 'Demand Level'
+                                }
+                            },
+                            x: {
+                                title: {
+                                    display: true,
+                                    text: 'Year'
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+            
+            function getColorForIndex(index) {
+                const colors = [
+                    '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF',
+                    '#FF9F40', '#FF6384', '#C9CBCF', '#4BC0C0', '#FF6384',
+                    '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40',
+                    '#FF6384', '#C9CBCF', '#4BC0C0', '#FF6384'
+                ];
+                return colors[index % colors.length];
+            }
+            
+            function getDemandLevelValue(demandLevel) {
+                switch (demandLevel) {
+                    case 'high': return 75;
+                    case 'medium': return 50;
+                    case 'low': return 25;
+                    default: return 50;
+                }
+            }
+            
+            function searchProduct(query) {
+                const productDetailsContainer = document.getElementById('productDetailsContainer');
+                
+                if (!query) {
+                    productDetailsContainer.innerHTML = `
+                        <div class="empty-state">
+                            <div class="upload-icon">📊</div>
+                            <p>Search for a product to see demand details</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                const queryLower = query.toLowerCase();
+                let foundProducts = [];
+                
+                Object.keys(karnatakaProducts).forEach(category => {
+                    karnatakaProducts[category].forEach(product => {
+                        if (product.name.toLowerCase().includes(queryLower)) {
+                            foundProducts.push({
+                                ...product,
+                                category: category
+                            });
+                        }
+                    });
+                });
+                
+                if (foundProducts.length === 0) {
+                    productDetailsContainer.innerHTML = `
+                        <div class="empty-state">
+                            <div class="upload-icon">🔍</div>
+                            <p>No products found matching "${query}"</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                productDetailsContainer.innerHTML = '';
+                
+                foundProducts.forEach(product => {
+                    const demandClass = `demand-${product.demand}`;
+                    const demandText = product.demand.charAt(0).toUpperCase() + product.demand.slice(1);
+                    const trendIcon = product.trend === 'increasing' ? '📈' : (product.trend === 'decreasing' ? '📉' : '➡️');
+                    
+                    const productDetails = document.createElement('div');
+                    productDetails.className = 'product-details';
+                    productDetails.innerHTML = `
+                        <h3>${product.name}</h3>
+                        <div class="demand-indicator">
+                            <div class="demand-level ${demandClass}"></div>
+                            <span>Demand Level: ${demandText} <span class="trend-icon">${trendIcon}</span></span>
+                        </div>
+                        <p>Category: ${product.category.charAt(0).toUpperCase() + product.category.slice(1)}</p>
+                        <p>Available Brands: ${product.companies.join(', ')}</p>
+                    `;
+                    productDetailsContainer.appendChild(productDetails);
+                });
+            }
+            
+            function initializeReuseTab() {
+                const categoryFilters = document.querySelectorAll('[data-reuse-category]');
+                const reuseCategories = document.querySelectorAll('[data-category]');
+                
+                categoryFilters.forEach(filter => {
+                    filter.addEventListener('click', () => {
+                        categoryFilters.forEach(f => f.classList.remove('active'));
+                        filter.classList.add('active');
+                        
+                        const selectedCategory = filter.getAttribute('data-reuse-category');
+                        
+                        reuseCategories.forEach(category => {
+                            if (selectedCategory === 'all' || category.getAttribute('data-category') === selectedCategory) {
+                                category.style.display = 'block';
+                            } else {
+                                category.style.display = 'none';
+                            }
+                        });
+                    });
+                });
+            }
+            
+            renderProducts();
+            renderDonations();
+            renderMyDonations();
+            setTimeout(checkExpiryNotifications, 1000);
+            setInterval(checkExpiryNotifications, 3600000);
+        }
+    </script>
+</body>
+</html>
